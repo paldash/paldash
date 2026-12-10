@@ -1,10 +1,23 @@
-# Container security dispositions — reviewed 12 October 2026
+# Container security dispositions — reviewed 10 December 2026
 
 The first full image scan found 97 high/critical package attributions. Package-lock and Python requirement audits did not cover the base image's global npm tree or its Debian runtime. The runtime now uses upstream Python 3.11.16 on Debian trixie and copies only the Node executable from the frontend builder. The rebuilt image had no high/critical Node or Python package findings; 44 Debian attributions represented eight distinct advisories.
 
 These remaining source-package matches are assessed below. They are **not described as patched Debian packages**. The supported image removes unused affected programs, refuses root startup, strips SUID/SGID bits and enforces `NoNewPrivs`. Compose also drops every capability. The native-codec, startup and `scripts/verify-container-security.py` checks precede the image scan in CI. The latter checks the actual image for affected tools/modules, privileged executables, file capabilities and runtime privilege settings; a failed check blocks publication.
 
-The scanner dispositions in `.github/container-ignores.yaml` match only the exact reviewed Debian package PURLs, including versions and distribution. Following explicit owner approval, their expiry is renewed to **27 October 2026 at 00:00 UTC** (26 October at 17:00 Pacific). A different package/version, a new advisory, a failed runtime proof or expiry requires review and cannot inherit these dispositions. Suppressed findings remain in the JSON scan artifact. `ignore-unfixed` stays false.
+The scanner dispositions in `.github/container-ignores.yaml` match only the exact reviewed Debian package PURLs, including versions and distribution. Following explicit owner approval, their expiry is renewed to **1 February 2027 at 00:00 UTC** (31 January at 16:00 Pacific). A different package/version, a new advisory, a failed runtime proof or expiry requires review and cannot inherit these dispositions. Suppressed findings remain in the JSON scan artifact. `ignore-unfixed` stays false.
+
+The 10 December review rechecked all eleven Debian advisory pages linked below.
+Stable trixie still has no fixed version for any of them: Debian marks each
+`<no-dsa>` (minor issue), or `<postponed>` for perl. The base moved from Debian
+13.7 to 13.8 with the same package versions, so the eight existing dispositions
+changed only their PURL distribution qualifier and expiry. The image from
+[CI run 48157252644](https://github.com/paldash/paldash/actions/runs/48157252644)
+passed the native-codec and runtime-proof steps. Its scan reported 47
+advisory/PURL pairs: the 44 reviewed pairs, unchanged apart from the
+distribution, and three new SQLite advisories in `libsqlite3-0`, assessed in the
+table below. Those three are not reachable from the dashboard; they are not
+described as patched. Following explicit owner approval, all eleven expire on the
+date above.
 
 The 12 October review rechecked all eight Debian advisory pages linked below.
 Stable trixie still has no fixed versions for these entries; the absent-tool
@@ -43,6 +56,9 @@ escalation. See [the image update procedure](DEPLOYMENT.md#image-pins-and-update
 | [CVE-2026-16742](https://security-tracker.debian.org/tracker/CVE-2026-16742) | The issue concerns the `systemd-homed` daemon. That daemon is absent; the image contains sibling `libsystemd0`/`libudev1` packages. |
 | [CVE-2026-9538](https://security-tracker.debian.org/tracker/CVE-2026-9538) | Perl `Archive::Tar` processes an attacker-controlled size. That module is absent from the image's minimal `perl-base` installation. |
 | [CVE-2026-54369](https://security-tracker.debian.org/tracker/CVE-2026-54369) | **Mitigated, not patched.** The vulnerable pathname ACL functions require a privileged caller acting on attacker-controlled paths. The supported application runs as its ordinary filesystem owner, rejects root startup, has no effective capabilities or privileged executables, and cannot gain privileges across exec. Python and Node do not link libacl; no privileged ACL service or caller is supplied. This assessment does not cover an operator modifying the image to run privileged tools or overriding its startup protections. Debian has deferred the stable-package fix; replace this disposition with a patched stable package when available. |
+| [CVE-2026-119373](https://security-tracker.debian.org/tracker/CVE-2026-119373) | FTS5 `fts5MergeRowidLists()` overflow, reached by populating a `detail=none` FTS5 table and running a prefix `MATCH`. The dashboard's schema has no FTS5 or other virtual tables, and it never executes SQL text supplied by a user. |
+| [CVE-2026-119374](https://security-tracker.debian.org/tracker/CVE-2026-119374) | FTS5 `fts5DoSecureDelete()` overflow, reached by deleting from a crafted database's corrupted FTS5 index with secure-delete enabled. The only database the dashboard opens besides its own is in `statebackup.py restore`, an operator-run command (not a web route) that reads snapshots the dashboard wrote to its own backup folder. Anyone able to plant a file there can already replace `dashboard.db`. |
+| [CVE-2026-119379](https://security-tracker.debian.org/tracker/CVE-2026-119379) | Session-extension `sqlite3changeset_apply()` overflow from a crafted changeset. Python's `sqlite3` module has no session or changeset API, the frontend does not use SQLite, and nothing loads SQLite extensions. |
 
 The final image still requires its scan and runtime proof after every rebuild. A clean assessed gate is not a claim that custom native code has been proven memory-safe, or that unreviewed deployment changes are covered. The unfiltered and assessed local reports are retained with the other audit evidence under `/tmp/paldash-implementation-20260928/`.
 
