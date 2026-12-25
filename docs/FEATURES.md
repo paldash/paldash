@@ -62,6 +62,7 @@ Legend: ✅ works · 🟡 works with a caveat · 🔴 not built · ⚪ out of sc
 | Feature | State | Notes |
 |---|---|---|
 | Palworld 1.0 (Oodle / `PlM`) | ✅ | Proven end-to-end on a real 2.1 MB world |
+| Palworld 1.1 saves | 🟡 | Not verified: no 1.1 save has been parsed, and the pinned `palsav` predates 1.1. Bundled data is v1.0.3's, so 1.1 content shows as internal ids. `STATUS.md` §6.3 |
 | Guilds, bases, players, Pals | ✅ | |
 | Item containers & slot contents | ✅ | 11,639 containers, 8.3 M items on the reference world |
 | Per-base storage attribution | ✅ | **Phase 5.** Exact join, not spatial |

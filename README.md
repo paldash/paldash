@@ -49,6 +49,13 @@ older. 1.0 changed the save format: saves are now compressed with **Oodle
 Kraken** and the magic bytes changed from `PlZ` to `PlM` — which is why most
 existing tooling cannot read them.
 
+**Palworld 1.1 ("Side by Side", 2026-12-15) is not covered yet.** The bundled
+game data is still v1.0.3's (build 24575149), so on a 1.1 server the dashboard
+shows its "Palworld updated" banner and new content (recruited tower bosses,
+new eggs, new buildings) appears under internal ids rather than names. Reading
+and editing a 1.1 save has not been verified. Take a backup before using the
+save tools on one. [`docs/STATUS.md`](docs/STATUS.md) §6.3 has the details.
+
 **The `palworld-save-tools` PyPI package cannot read 1.0 saves.** On a real 1.0
 `Level.sav` it fails immediately:
 

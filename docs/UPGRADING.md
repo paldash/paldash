@@ -105,3 +105,24 @@ disagreeing. Read the message — it is the news.
   the tests watch — but the *relation* for a new element needs a human.
 - **The stat formula** (`palstats.py`) is a transcription; diff against the
   PST implementation if a patch moves a number.
+
+### Inputs the steps above do not refresh
+
+Found while preparing for 1.1 (2026-12-24); each one is a separate download or
+a hand edit.
+
+- **`refs/PalWorldSaveTools-main.zip`.** `install-icons.py`,
+  `install-map-assets.py`, catalogue membership in `build-gamedata.py` and the
+  breeding layer all read it. Replace it with the release that matches the game
+  build before step 2.
+- **The palcalc table** behind `pal_breeding.json.gz` and `pal_db.json.gz`
+  (`build-breedingdata.py`).
+- **`backend/data/server_defaults.json`** has no script. Re-derive it from the
+  new `refs/palworld/DefaultPalWorldSettings.ini` and stamp it.
+- **`PALSAV_REF` in the `Dockerfile`**, the pinned save parser. Bump it only
+  with a save from the new build to test against.
+- **Save-side checks need a save from the new build**, not the pak: new
+  `TowerBossDefeatFlag` keys, new character rows, new save fields. `refworld/`
+  is a 1.0 save and cannot show them.
+
+The 1.1 refresh has not run yet. `docs/STATUS.md` §6.3 lists what is open.

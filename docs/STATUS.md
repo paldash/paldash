@@ -221,6 +221,8 @@ server pak"→1,831 blueprints under `BP_<Species>`.
 - **S7 (CSRF tokens) and S11 (dependency scanning)** remain open in
   `docs/AUDIT.md` §5; mitigated rather than closed.
 - **Multi-image Docker validation was done from image metadata, not runs.**
+- **Palworld 1.1 is not bundled or verified yet.** The data is v1.0.3's and no
+  1.1 save has been parsed. §6.3 has the state and both TODO lists.
 
 ---
 
@@ -348,3 +350,82 @@ The operator supplied the v1.0.3 server pak (build **24575149**, public
   update; the 40 GB client pak is only needed for icons/textures.
 - Unit suite green against the new bundles; the full 2,043-test suite was
   green immediately before the refresh.
+
+### 6.3 Palworld 1.1 (2026-12-24): prepared, NOT refreshed
+
+**The bundles are still v1.0.3's (build 24575149).** Four releases have shipped
+since: v1.0.4 (2026-09-07), v1.0.5 (2026-09-15), v1.1 "Side by Side"
+(2026-12-15) and v1.1.1 (2026-12-21). The public dedicated-server build is
+**27406539**. `refs/` was not available for this pass, so the UPGRADING.md
+procedure did not run: no bundle was regenerated, no test pin moved, and **no
+`gameBuild` stamp was touched**. A stamp without a re-derivation would hide the
+banner while the data is still old, which is the one thing the stamps exist to
+prevent.
+
+What a 1.1 server gets from this tree today:
+
+- The banner ("Palworld updated — some new content may not be named yet") shows,
+  as designed. Nothing bundled goes wrong retroactively.
+- New characters fall back to `humanize()`. Run against the shipped
+  `gamedata.json.gz`: `GYM_LilyQueen_Otomo` reads "GYM Lily Queen Otomo",
+  `SorajimaBoss` reads "Sorajima Boss", `BOSS_KingWhale_2` reads "King Whale 2".
+  Those ids come from PalworldSaveTools v2.4.6's data, not from the pak, so they
+  are examples of the fallback and not a list to hand-enter.
+- **Reading a 1.1 save is unverified.** Pocketpair published nothing about the
+  save format and no 1.1 save has been parsed here. The pinned parser
+  (`Dockerfile`, `PALSAV_REF=87fb4081`, 2026-08-19) predates 1.1.
+
+What 1.1 changed that the dashboard cares about, from the official notes: every
+tower boss except Zoe is recruitable, with a stronger second version after the
+World Tree; the tower bosses' Pals hatch from eggs; a Radiant Mutated Egg from
+the Ancient Hatchery; Extreme difficulty for Panthalus and the World Tree boss;
+22 Pal skins; new buildings (Weapon Mount, diagonal fences, Coralum Quarry, a
+Transmission-type Expedition Station); production queues, chest filters and
+base-Pal groups; many object, spawn and NPC positions corrected. No new map
+area, element or work type, no level-cap change, no stated formula change. The
+REST endpoint list and the 97 documented config keys are the same in the 1.0.4
+and 1.1.0 server guides. v1.0.4 added a fishing-minigame world setting;
+`server_defaults.json` has no fishing key, so that one is missing here too.
+
+**TODO, needs `refs/` but no server** (UPGRADING.md §3, in order):
+
+- [ ] Update `refs/palworld` to 27406539 with steamcmd; refresh
+      `refs/Pal-Windows.pak`; replace `refs/PalWorldSaveTools-main.zip` with
+      v2.4.6 (icons, map images, catalogue membership, breeding layer).
+- [ ] `check-game-build.py`, `--extract`, then `--write` for
+      `worldobjects.json.gz`.
+- [ ] `regenerate-bundles.py`; read every refusal.
+- [ ] `server_defaults.json` by hand from the new `DefaultPalWorldSettings.ini`
+      (no script; still stamped 24370498).
+- [ ] `pal_breeding.json.gz` / `pal_db.json.gz` against palcalc v1.23.2.
+- [ ] Stamp `gameBuild` for what was regenerated and replace the 27406539 note
+      in `provenance.json` with what actually changed.
+- [ ] Re-pin the bundle counts the new rows move, each with its reason:
+      `test_gamedata.py` (technology, Paldeck forms and numbers, the 753 Pal
+      rows), `test_item_legality.py` (574), and the 753 pins in
+      `test_completion.py`, `test_full_stomach.py`, `test_movement_modes.py`,
+      `test_workassign.py`.
+- [ ] Look at both map images against the fast-travel points if
+      `install-map-assets.py` changes them.
+
+**TODO, needs a 1.1 save or a running 1.1 server:**
+
+- [ ] Parse a 1.1 save with the current `PALSAV_REF`; bump it (upstream v2.4.6
+      is `fa5bbd83`) only with that save to test against.
+- [ ] Recruited tower bosses: how they appear in `CharacterSaveParameterMap`,
+      that the `GYM_*_Otomo` rows stay out of the Paldeck, and whether a quest
+      row adds a stray form to a real species.
+- [ ] `TowerBossDefeatFlag` after an Extreme clear or a recruit mission
+      (`progresscheck.COUNTED_BATTLE_KINDS`; `reference_totals.json` keeps
+      `towerBosses: 9`).
+- [ ] A hatched Radiant Mutated Egg Pal against `palstats.py`: a new stat term,
+      or only better rolls or a passive.
+- [ ] New save fields (production queue, chest filters, base-Pal groups, skins)
+      through `scripts/mine-savefields.py`, before save editing or export is
+      trusted on a 1.1 world.
+
+**`/DestroyPlayerBuilding <PlayerUID or UserId>` is not wired in.** It is the one
+new admin command in the 1.1.0 server guide, and it is a chat/RCON command, not
+a REST endpoint. The dashboard talks to the server over REST only and has no
+RCON client, so there is nothing to attach it to; adding one for a command that
+deletes every structure a player owns needs a live 1.1 server to test against.
