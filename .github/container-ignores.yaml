@@ -9,6 +9,10 @@
 # same expiry. Debian still plans a point-release fix; the distro=debian-13.8
 # qualifier brings the finding back at 13.9 whatever the expiry says, and the
 # entry is dropped then if libacl1 is fixed. Not merged without owner approval.
+#
+# Review 2026-12-31: six Debian advisories that the scan newly reports (dpkg,
+# glibc, four in SQLite) are assessed as not reachable in this image and added
+# with the same expiry. The verify gate now also asserts the facts they rest on.
 vulnerabilities:
 - id: CVE-2025-69720
   purls:
@@ -45,6 +49,53 @@ vulnerabilities:
   statement: Needs sqlite3changeset_apply() on a crafted changeset. Python's sqlite3
     module exposes no session or changeset API.
     Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-119586
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Concerns the .recover command of the sqlite3 command-line shell. The shell
+    is not installed; only the libsqlite3-0 library is, and the dashboard pipes no
+    recovered SQL into a shell.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-146838
+  purls:
+  - pkg:deb/debian/libc-bin@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8
+  - pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs a process running in a CP1255 locale (only yi_US) to call wcrtomb()
+    or wcsrtombs(). The image has only the C, C.utf8 and POSIX locales and no locale
+    sources to build another; the runtime uses C.UTF-8.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-154739
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs SQL that creates an FTS5 table with pgsz=65536 and runs a NEAR query.
+    The dashboard defines no FTS5 tables and runs no user-supplied SQL.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-154740
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs a crafted FTS5 index, from a planted database file or from SQL that
+    builds one, and a prefix MATCH query. The dashboard defines no FTS5 tables, runs
+    no user-supplied SQL, and the only foreign database opened is an operator-run
+    restore of the dashboard's own snapshot folder.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-159452
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs a crafted FTS5 index, from a planted database file or from SQL that
+    writes FTS5 shadow tables, and a column-filtered MATCH query. The dashboard defines
+    no FTS5 tables, runs no user-supplied SQL, and the only foreign database opened
+    is an operator-run restore of the dashboard's own snapshot folder.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
     docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-16742
   purls:
@@ -125,6 +176,15 @@ vulnerabilities:
   expired_at: '2027-05-01T00:00:00Z'
   statement: The mount executable is removed and all SUID/SGID executables are stripped.
     Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-91094
+  purls:
+  - pkg:deb/debian/dpkg@1.22.22?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs dpkg-source unpacking a crafted 3.0 (quilt) source package. dpkg-source
+    and its Dpkg::Source Perl modules (dpkg-dev, libdpkg-perl) are not installed, and
+    the dashboard unpacks no Debian packages.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
     docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-9538
   purls:
