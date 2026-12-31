@@ -6,19 +6,24 @@ These remaining source-package matches are assessed below. They are **not descri
 
 The scanner dispositions in `.github/container-ignores.yaml` match only the exact reviewed Debian package PURLs, including versions and distribution. Following explicit owner approval, their expiry is renewed to **1 February 2027 at 00:00 UTC** (31 January at 16:00 Pacific). A different package/version, a new advisory, a failed runtime proof or expiry requires review and cannot inherit these dispositions. Suppressed findings remain in the JSON scan artifact. `ignore-unfixed` stays false.
 
-**Renewal prepared 24 December 2026 (not yet merged; needs owner approval like
-the earlier ones).** Ten of the eleven dispositions were rechecked against the
-Debian security tracker that day. Trixie is still 13.8 and has no fixed version
+**Renewal prepared 24 December 2026 and completed 31 December 2026 (not yet
+merged; needs owner approval like the earlier ones).** Ten of the eleven
+dispositions were rechecked against the Debian security tracker on 24 December.
+Trixie is still 13.8 and has no fixed version
 for any of them in trixie, trixie-security or proposed-updates (`<no-dsa>`, or
 `<postponed>` for perl), so the reasons below still hold and their expiry moves
 to **1 May 2027 at 00:00 UTC** (30 April at 17:00 Pacific). Nothing was added to
 the scope and no package, version or distribution changed.
 
 [CVE-2026-54369](https://security-tracker.debian.org/tracker/CVE-2026-54369)
-(acl) was left out of the renewal and still expires on 1 February 2027. Debian
-says it will be fixed in unstable first and then in a point release, so recheck
-it before that date: drop the entry if a fixed `libacl1` is in the image, renew
-it only if not. Two more things to check at the same time:
+(acl) was left out of that renewal because Debian says it will be fixed in
+unstable first and then in a point release. It was rechecked on 31 December
+2026: trixie is still 13.8 and still ships acl 2.3.2-2, marked vulnerable and
+`<no-dsa>`; the fix exists only in forky and sid (2.4.0-2). No fixed `libacl1`
+can be installed in this image, so the entry is renewed to the same **1 May 2027
+at 00:00 UTC** with its mitigation unchanged. It is still mitigated, not patched.
+When a point release carries the fix, drop the entry instead of renewing it. Two
+more things to check at the same time:
 
 - A Debian 13.9 point release changes the `distro=debian-13.8` qualifier in every
   PURL, so all eleven findings come back in CI at once whatever the expiry says.

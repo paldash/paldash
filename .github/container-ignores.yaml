@@ -3,9 +3,12 @@
 #
 # Renewal prepared 2026-12-24: ten entries rechecked against the Debian
 # security tracker (no fixed version in trixie) and extended to 2027-05-01
-# 00:00 UTC, which is 30 April 17:00 Pacific. CVE-2026-54369 (acl) keeps its
-# 2027-02-01 expiry on purpose: Debian plans a point-release fix, so recheck it
-# and drop the entry if the fix has landed instead of renewing it.
+# 00:00 UTC, which is 30 April 17:00 Pacific. CVE-2026-54369 (acl) was held
+# back that day for a recheck. Rechecked 2026-12-31: trixie is still 13.8 with
+# acl 2.3.2-2 and the fix is only in forky/sid (2.4.0-2), so it now has the
+# same expiry. Debian still plans a point-release fix; the distro=debian-13.8
+# qualifier brings the finding back at 13.9 whatever the expiry says, and the
+# entry is dropped then if libacl1 is fixed. Not merged without owner approval.
 vulnerabilities:
 - id: CVE-2025-69720
   purls:
@@ -55,11 +58,12 @@ vulnerabilities:
 - id: CVE-2026-54369
   purls:
   - pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: 'Mitigated for the supported unprivileged runtime: root startup is refused,
     no effective capabilities or privileged executables remain, and NoNewPrivs is
     enforced. No privileged ACL caller is provided. This is not an upstream library
-    fix. See docs/CONTAINER-SECURITY.md.'
+    fix. Rechecked 2026-12-31, Debian trixie still has no fixed version (fixed only
+    in forky/sid 2.4.0-2). See docs/CONTAINER-SECURITY.md.'
 - id: CVE-2026-76642
   purls:
   - pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
