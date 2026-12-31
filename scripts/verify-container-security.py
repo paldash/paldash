@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import sysconfig
 
 
 def unreadable(error):
@@ -26,6 +27,17 @@ def main():
         except locale.Error:
             continue
         raise AssertionError(f'Unexpected CP1255 locale: {name}')
+    # The orjson dispositions rest on the dashboard never calling it: only
+    # palsav's JSON converter and FastAPI's unused ORJSONResponse reference it.
+    own = Path(__file__).resolve()
+    for source in (own.parent, own.parent.parent / 'backend'):
+        for path in source.rglob('*.py'):
+            if path.resolve() != own:
+                assert 'orjson' not in path.read_text(errors='replace').lower(), f'Dashboard code uses orjson: {path}'
+    site = Path(sysconfig.get_paths()['purelib'])
+    users = {path.relative_to(site).as_posix() for path in site.rglob('*.py')
+             if path.relative_to(site).parts[0] != 'orjson' and 'orjson' in path.read_text(errors='replace')}
+    assert users <= {'palsav/json_tools.py', 'fastapi/responses.py'}, f'Unreviewed orjson users: {sorted(users)}'
     for directory in ('/usr', '/bin', '/sbin', '/lib', '/lib64'):
         for parent, dirs, files in os.walk(directory, followlinks=False, onerror=unreadable):
             for name in files:
