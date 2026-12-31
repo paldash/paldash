@@ -4,7 +4,7 @@ The first full image scan found 97 high/critical package attributions. Package-l
 
 These remaining source-package matches are assessed below. They are **not described as patched Debian packages**. The supported image removes unused affected programs, refuses root startup, strips SUID/SGID bits and enforces `NoNewPrivs`. Compose also drops every capability. The native-codec, startup and `scripts/verify-container-security.py` checks precede the image scan in CI. The latter checks the actual image for affected tools/modules, privileged executables, file capabilities and runtime privilege settings; a failed check blocks publication.
 
-The scanner dispositions in `.github/container-ignores.yaml` match only the exact reviewed Debian package PURLs, including versions and distribution. Following explicit owner approval, their expiry is renewed to **1 February 2027 at 00:00 UTC** (31 January at 16:00 Pacific). A different package/version, a new advisory, a failed runtime proof or expiry requires review and cannot inherit these dispositions. Suppressed findings remain in the JSON scan artifact. `ignore-unfixed` stays false.
+The scanner dispositions in `.github/container-ignores.yaml` match only the exact reviewed package PURLs: Debian packages with version and distribution, and since the 31 December review one PyPI package, `pkg:pypi/orjson@3.13.0`. Following explicit owner approval, their expiry is renewed to **1 February 2027 at 00:00 UTC** (31 January at 16:00 Pacific). A different package/version, a new advisory, a failed runtime proof or expiry requires review and cannot inherit these dispositions. Suppressed findings remain in the JSON scan artifact. `ignore-unfixed` stays false.
 
 **Renewal prepared 24 December 2026 and completed 31 December 2026 (not yet
 merged; needs owner approval like the earlier ones).** Ten of the eleven
@@ -55,6 +55,55 @@ if the `sqlite3` shell, `dpkg-source`, `Dpkg::Source` or a `yi_US` locale appear
 in the image. It cannot check the schema; the absence of FTS5 tables and of
 user-supplied SQL was established by reading the backend, and a change there
 needs this review again.
+
+**orjson: an accepted risk that the owner has to choose (31 December 2026).** The
+same scans report three advisories in `orjson` 3.13.0, the first Python findings
+since the September rebuild: CVE-2026-120506 (critical), CVE-2026-111186 and
+CVE-2026-111182 (high). 3.13.0 is the latest release and none of the advisories
+lists a patched version, so there is nothing to upgrade to. These are memory
+corruption bugs in code that is installed and importable, so they are **not**
+called unreachable here. What was measured, in the built image:
+
+- No file under `/app/backend` or `/app/scripts` mentions `orjson`. The backend
+  serializes with the standard `json` module and FastAPI's default response.
+- Two installed modules reference it. `palsav/json_tools.py` imports it when
+  `palsav` is imported, so the library is loaded in the backend process, and
+  calls it in two places: `orjson.dumps(data, default=..., option=OPT_NON_STR_KEYS
+  [| OPT_INDENT_2] [| OPT_SERIALIZE_NUMPY])` in `dump()` and `orjson.loads(buf)` in
+  `load()`. Their only callers are `convert_sav_to_json` and `convert_json_to_sav`
+  in `palsav/commands/convert.py`, the `palsav convert` command. The dashboard
+  imports `palsav.core`, `.gvas`, `.paltypes`, `.archive` and `.rawdata` only and
+  never calls the converter. `fastapi/responses.py` has `ORJSONResponse`, which no
+  route uses.
+- So no web request reaches `orjson.dumps()` or `orjson.loads()`. The remaining
+  path is an operator running `/usr/local/bin/palsav` inside the container by
+  hand, on a save or JSON file they chose. That path is real: `dump()` on a save
+  tree serializes nested arrays and lists of strings and numbers, which is the
+  input the two `dumps()` advisories describe. Both name the compact serializer,
+  which `dump()` uses only with `--minify-json`; whether the indented one is
+  affected was not established.
+
+The owner's two options:
+
+1. **Accept, with the three dated dispositions** in `.github/container-ignores.yaml`
+   (same 1 May 2027 expiry). `scripts/verify-container-security.py` now fails the
+   build if any dashboard source mentions `orjson` or if another installed module
+   starts referencing it. Operators should not run `palsav convert` in the
+   container on files from someone else until a fixed release is installed. The
+   PURL has no distribution qualifier, so these three do not come back at Debian
+   13.9; they come back when the orjson version changes, or at expiry.
+2. **Remove orjson from the image and drop the three dispositions.**
+   `json_tools.py` falls back to the standard `json` module when the import
+   fails. With orjson uninstalled from the 31 December build, `palsav` imported,
+   `fastapi.responses` loaded and `scripts/smoke-native.py` passed; `pip check`
+   then reports that `palsav-flex` requires orjson. This was a one-off check, not
+   a change: it needs a Dockerfile step after the wheel install, the removal from
+   `backend/requirements.txt` and `constraints.txt`, the `ORJSON_IGNORES` block
+   out of `audit.yml`, and a maintainer run of the integration tests.
+
+The dispositions are prepared as option 1 so that the scan can pass; merging them
+is the owner's approval of that choice. Either way, delete them as soon as a
+fixed orjson is installed.
 
 The 10 December review rechecked all eleven Debian advisory pages linked below.
 Stable trixie still has no fixed version for any of them: Debian marks each
@@ -115,6 +164,9 @@ escalation. See [the image update procedure](DEPLOYMENT.md#image-pins-and-update
 | [CVE-2026-159452](https://security-tracker.debian.org/tracker/CVE-2026-159452) | FTS5 `fts5PoslistFilterCallback()` overflow from a crafted FTS5 index or written shadow tables and a column-filtered `MATCH`. Same evidence and the same limit as CVE-2026-154740. First reported by the 31 December local scan, not by the 30 December CI run. |
 | [CVE-2026-146838](https://security-tracker.debian.org/tracker/CVE-2026-146838) | glibc sets `MB_CUR_MAX` to 1 for the CP1255 charset, so `wcrtomb()`/`wcsrtombs()` can overflow a buffer sized from it. It needs a process running in a CP1255 locale, and `yi_US` is the only one. The image has no `locales` package: `locale -a` lists `C`, `C.utf8` and `POSIX`, `/usr/share/i18n` does not exist, and `setlocale` to `yi_US` fails. The runtime uses `C.UTF-8` and nothing in the dashboard sets a locale. The `CP1255` gconv module that `libc6` ships is a converter, not a locale. The runtime gate asserts `yi_US` cannot be selected. Reported for `libc6` and `libc-bin`. |
 | [CVE-2026-91094](https://security-tracker.debian.org/tracker/CVE-2026-91094) | Directory traversal in `dpkg-source` when unpacking a crafted 3.0 (quilt) source package. `dpkg-source` and the `Dpkg::Source` Perl modules belong to `dpkg-dev` and `libdpkg-perl`, which are not installed; the image has only the `dpkg` binary package, and the dashboard unpacks no Debian packages at runtime. The runtime gate asserts both are absent. |
+| [CVE-2026-120506](https://github.com/advisories/GHSA-x24x-6cph-g679) | **Accepted, not patched** (orjson, critical). The compact serializer in `orjson.dumps()` can write past its buffer when closing nested arrays. No dashboard code calls orjson; the callers in the image are `palsav convert`, run by hand by an operator, and FastAPI's unused `ORJSONResponse`. See the orjson section above for the evidence, the limit of it and the alternative. |
+| [CVE-2026-111186](https://github.com/advisories/GHSA-gxwc-9pfr-x84p) | **Accepted, not patched** (orjson, high). `orjson.dumps()` heap overflow when the compact serializer writes a list of strings followed by numbers. Same callers and same disposition as CVE-2026-120506. |
+| [CVE-2026-111182](https://github.com/advisories/GHSA-8w9h-qcf8-jg86) | **Accepted, not patched** (orjson, high). `orjson.loads()` reuses a cached object key on a 64-bit hash match without comparing the strings, so a colliding key can put a value in the wrong field. The only `loads()` caller in the image is `palsav convert` reading a JSON file the operator supplies; request bodies are parsed by Starlette and Pydantic, not orjson, and the dashboard makes no authorization decision from orjson output. |
 
 The final image still requires its scan and runtime proof after every rebuild. A clean assessed gate is not a claim that custom native code has been proven memory-safe, or that unreviewed deployment changes are covered. The unfiltered and assessed local reports are retained with the other audit evidence under `/tmp/paldash-implementation-20260928/`.
 
