@@ -13,10 +13,8 @@
 # Review 2026-12-31: six Debian advisories that the scan newly reports (dpkg,
 # glibc, four in SQLite) are assessed as not reachable in this image and added
 # with the same expiry. The verify gate now also asserts the facts they rest on.
-# The three orjson advisories (pkg:pypi, no fixed release exists) are an
-# accepted risk, not an absent-code finding: the dashboard never calls orjson,
-# but palsav's hand-run converter in the image can. The alternative, removing
-# orjson from the image, is set out in the docs for the owner to choose.
+# The three orjson advisories from the same scans have no entry here: orjson is
+# removed from the image instead (see the Dockerfile and the docs).
 vulnerabilities:
 - id: CVE-2025-69720
   purls:
@@ -29,26 +27,6 @@ vulnerabilities:
     not the retained terminfo library.
     Rechecked 2026-12-24, Debian trixie still has no fixed version. See
     docs/CONTAINER-SECURITY.md.
-- id: CVE-2026-111182
-  purls:
-  - pkg:pypi/orjson@3.13.0
-  expired_at: '2027-05-01T00:00:00Z'
-  statement: 'Accepted, not patched: the orjson.loads() key cache can substitute an object key.
-    The dashboard never calls orjson; the only loads() caller in the image is palsav''s
-    JSON-to-save converter, a command an operator would have to run by hand on their
-    own file.
-    Reviewed 2026-12-31, no fixed orjson release exists. See
-    docs/CONTAINER-SECURITY.md.'
-- id: CVE-2026-111186
-  purls:
-  - pkg:pypi/orjson@3.13.0
-  expired_at: '2027-05-01T00:00:00Z'
-  statement: 'Accepted, not patched: orjson.dumps() can overflow serializing strings followed by
-    numbers. The dashboard never calls orjson; the dumps() callers in the image are
-    palsav''s save-to-JSON converter, run by hand by an operator, and FastAPI''s ORJSONResponse,
-    which no route uses.
-    Reviewed 2026-12-31, no fixed orjson release exists. See
-    docs/CONTAINER-SECURITY.md.'
 - id: CVE-2026-119373
   purls:
   - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
@@ -83,16 +61,6 @@ vulnerabilities:
     recovered SQL into a shell.
     Reviewed 2026-12-31, Debian trixie has no fixed version. See
     docs/CONTAINER-SECURITY.md.
-- id: CVE-2026-120506
-  purls:
-  - pkg:pypi/orjson@3.13.0
-  expired_at: '2027-05-01T00:00:00Z'
-  statement: 'Accepted, not patched: orjson.dumps() can write past its buffer closing nested
-    arrays. The dashboard never calls orjson; the dumps() callers in the image are
-    palsav''s save-to-JSON converter, run by hand by an operator, and FastAPI''s ORJSONResponse,
-    which no route uses.
-    Reviewed 2026-12-31, no fixed orjson release exists. See
-    docs/CONTAINER-SECURITY.md.'
 - id: CVE-2026-146838
   purls:
   - pkg:deb/debian/libc-bin@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8

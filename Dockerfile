@@ -16,7 +16,7 @@ RUN npm run build
 # to be cloned with submodules and built — pip cannot fetch it directly.
 #
 # The Python minor version here MUST match the runtime stage's. `palooz` and
-# `orjson` are compiled extensions, so their wheels are ABI-tagged (cp311 vs
+# `orjson` (a palsav build dependency) are compiled extensions, so their wheels are ABI-tagged (cp311 vs
 # cp312) and pip refuses to install a mismatched one:
 #   ERROR: orjson-...-cp312-...whl is not a supported wheel on this platform.
 # Use the same upstream Python patch and Debian release in both stages.
@@ -87,8 +87,16 @@ ENV NODE_ENV=production \
     CACHE_DIR=/app/cache
 
 # Python deps (prebuilt wheels, so no compiler in the final image)
+#
+# orjson is uninstalled in the same layer. palsav declares it, so pip needs its
+# wheel to resolve, but only palsav's JSON converter uses it and that falls back
+# to the standard json module. Every orjson release through 3.13.0 has unfixed
+# memory-safety advisories (docs/CONTAINER-SECURITY.md), and the dashboard never
+# calls it. `pip check` reports the missing requirement; that is expected.
 COPY --from=pybuilder /wheels /wheels
-RUN python3 -m pip install --no-cache-dir /wheels/*.whl && rm -rf /wheels
+RUN python3 -m pip install --no-cache-dir /wheels/*.whl \
+    && python3 -m pip uninstall --yes orjson \
+    && rm -rf /wheels
 
 # Next.js standalone output
 COPY --from=webbuilder --chown=${APP_UID}:${APP_GID} /app/.next/standalone ./

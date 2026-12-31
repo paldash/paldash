@@ -162,8 +162,8 @@ run. If you change the Dockerfile or the entrypoint, **build and run it** — do
 rely on tests.
 
 - **The builder and runtime Python versions must match.** Both stages use
-  upstream **Python 3.11.16 on Debian trixie**. `orjson` and `palooz`
-  are compiled extensions, so a `python:3.12` builder produces cp312 wheels that
+  upstream **Python 3.11.16 on Debian trixie**. `palooz` and `orjson` (a
+  palsav build dependency, uninstalled from the final image) are compiled extensions, so a `python:3.12` builder produces cp312 wheels that
   pip refuses outright and the image does not build. The runtime copies only
   the Node executable from the web builder; npm and its dependency tree are
   unnecessary for the standalone app and stay out of the shipped image.
@@ -417,7 +417,7 @@ named volumes.
 
 ### Multi-architecture
 
-`palooz` and `orjson` are compiled extensions, so each architecture is a real
+`palooz` is a compiled extension, so each architecture is a real
 compile rather than a repack. `buildx` handles it, slowly:
 
 ```bash
