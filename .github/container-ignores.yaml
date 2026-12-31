@@ -1,5 +1,20 @@
 # Reviewed image-specific dispositions, 2026-12-10. Never use without the
 # preceding verify-container-security.py gate. See docs/CONTAINER-SECURITY.md.
+#
+# Renewal prepared 2026-12-24: ten entries rechecked against the Debian
+# security tracker (no fixed version in trixie) and extended to 2027-05-01
+# 00:00 UTC, which is 30 April 17:00 Pacific. CVE-2026-54369 (acl) was held
+# back that day for a recheck. Rechecked 2026-12-31: trixie is still 13.8 with
+# acl 2.3.2-2 and the fix is only in forky/sid (2.4.0-2), so it now has the
+# same expiry. Debian still plans a point-release fix; the distro=debian-13.8
+# qualifier brings the finding back at 13.9 whatever the expiry says, and the
+# entry is dropped then if libacl1 is fixed. Not merged without owner approval.
+#
+# Review 2026-12-31: six Debian advisories that the scan newly reports (dpkg,
+# glibc, four in SQLite) are assessed as not reachable in this image and added
+# with the same expiry. The verify gate now also asserts the facts they rest on.
+# The three orjson advisories from the same scans have no entry here: orjson is
+# removed from the image instead (see the Dockerfile and the docs).
 vulnerabilities:
 - id: CVE-2025-69720
   purls:
@@ -7,43 +22,101 @@ vulnerabilities:
   - pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8
   - pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8
   - pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: The affected infocmp executable is removed; the advisory concerns progs/infocmp.c,
-    not the retained terminfo library. See docs/CONTAINER-SECURITY.md.
+    not the retained terminfo library.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-119373
   purls:
   - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: Needs SQL that creates and queries a detail=none FTS5 table. The dashboard
-    defines no FTS5 tables and runs no user-supplied SQL. See docs/CONTAINER-SECURITY.md.
+    defines no FTS5 tables and runs no user-supplied SQL.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-119374
   purls:
   - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: Needs a crafted database with an FTS5 index and a secure-delete DELETE.
     The only foreign database opened is an operator-run restore of the dashboard's own
-    snapshot folder. See docs/CONTAINER-SECURITY.md.
+    snapshot folder.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-119379
   purls:
   - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: Needs sqlite3changeset_apply() on a crafted changeset. Python's sqlite3
-    module exposes no session or changeset API. See docs/CONTAINER-SECURITY.md.
+    module exposes no session or changeset API.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-119586
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Concerns the .recover command of the sqlite3 command-line shell. The shell
+    is not installed; only the libsqlite3-0 library is, and the dashboard pipes no
+    recovered SQL into a shell.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-146838
+  purls:
+  - pkg:deb/debian/libc-bin@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8
+  - pkg:deb/debian/libc6@2.41-12%2Bdeb13u6?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs a process running in a CP1255 locale (only yi_US) to call wcrtomb()
+    or wcsrtombs(). The image has only the C, C.utf8 and POSIX locales and no locale
+    sources to build another; the runtime uses C.UTF-8.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-154739
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs SQL that creates an FTS5 table with pgsz=65536 and runs a NEAR query.
+    The dashboard defines no FTS5 tables and runs no user-supplied SQL.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-154740
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs a crafted FTS5 index, from a planted database file or from SQL that
+    builds one, and a prefix MATCH query. The dashboard defines no FTS5 tables, runs
+    no user-supplied SQL, and the only foreign database opened is an operator-run
+    restore of the dashboard's own snapshot folder.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-159452
+  purls:
+  - pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs a crafted FTS5 index, from a planted database file or from SQL that
+    writes FTS5 shadow tables, and a column-filtered MATCH query. The dashboard defines
+    no FTS5 tables, runs no user-supplied SQL, and the only foreign database opened
+    is an operator-run restore of the dashboard's own snapshot folder.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-16742
   purls:
   - pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8
   - pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: The systemd-homed daemon is absent; only sibling source-package libraries
-    are installed. See docs/CONTAINER-SECURITY.md.
+    are installed.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-54369
   purls:
   - pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: 'Mitigated for the supported unprivileged runtime: root startup is refused,
     no effective capabilities or privileged executables remain, and NoNewPrivs is
     enforced. No privileged ACL caller is provided. This is not an upstream library
-    fix. See docs/CONTAINER-SECURITY.md.'
+    fix. Rechecked 2026-12-31, Debian trixie still has no fixed version (fixed only
+    in forky/sid 2.4.0-2). See docs/CONTAINER-SECURITY.md.'
 - id: CVE-2026-76642
   purls:
   - pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
@@ -55,9 +128,11 @@ vulnerabilities:
   - pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
   - pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
   - pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: The mount executable is removed; the application runs without root or
-    capabilities. See docs/CONTAINER-SECURITY.md.
+    capabilities.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-78408
   purls:
   - pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
@@ -69,8 +144,9 @@ vulnerabilities:
   - pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
   - pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
   - pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
-  statement: The nsenter executable is removed and not used by the dashboard. See
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: The nsenter executable is removed and not used by the dashboard.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
     docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-78409
   purls:
@@ -83,9 +159,11 @@ vulnerabilities:
   - pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
   - pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
   - pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: The mount executable is removed; no privileged mount operation exists
-    in the supported image. See docs/CONTAINER-SECURITY.md.
+    in the supported image.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-78410
   purls:
   - pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
@@ -97,11 +175,23 @@ vulnerabilities:
   - pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1
   - pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
   - pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
+  expired_at: '2027-05-01T00:00:00Z'
   statement: The mount executable is removed and all SUID/SGID executables are stripped.
-    See docs/CONTAINER-SECURITY.md.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
+- id: CVE-2026-91094
+  purls:
+  - pkg:deb/debian/dpkg@1.22.22?arch=amd64&distro=debian-13.8
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: Needs dpkg-source unpacking a crafted 3.0 (quilt) source package. dpkg-source
+    and its Dpkg::Source Perl modules (dpkg-dev, libdpkg-perl) are not installed, and
+    the dashboard unpacks no Debian packages.
+    Reviewed 2026-12-31, Debian trixie has no fixed version. See
+    docs/CONTAINER-SECURITY.md.
 - id: CVE-2026-9538
   purls:
   - pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8
-  expired_at: '2027-02-01T00:00:00Z'
-  statement: The affected Archive::Tar Perl module is absent. See docs/CONTAINER-SECURITY.md.
+  expired_at: '2027-05-01T00:00:00Z'
+  statement: The affected Archive::Tar Perl module is absent.
+    Rechecked 2026-12-24, Debian trixie still has no fixed version. See
+    docs/CONTAINER-SECURITY.md.

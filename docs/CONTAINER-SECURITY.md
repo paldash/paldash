@@ -1,10 +1,88 @@
-# Container security dispositions — reviewed 10 December 2026
+# Container security dispositions — reviewed 31 December 2026
 
 The first full image scan found 97 high/critical package attributions. Package-lock and Python requirement audits did not cover the base image's global npm tree or its Debian runtime. The runtime now uses upstream Python 3.11.16 on Debian trixie and copies only the Node executable from the frontend builder. The rebuilt image had no high/critical Node or Python package findings; 44 Debian attributions represented eight distinct advisories.
 
 These remaining source-package matches are assessed below. They are **not described as patched Debian packages**. The supported image removes unused affected programs, refuses root startup, strips SUID/SGID bits and enforces `NoNewPrivs`. Compose also drops every capability. The native-codec, startup and `scripts/verify-container-security.py` checks precede the image scan in CI. The latter checks the actual image for affected tools/modules, privileged executables, file capabilities and runtime privilege settings; a failed check blocks publication.
 
-The scanner dispositions in `.github/container-ignores.yaml` match only the exact reviewed Debian package PURLs, including versions and distribution. Following explicit owner approval, their expiry is renewed to **1 February 2027 at 00:00 UTC** (31 January at 16:00 Pacific). A different package/version, a new advisory, a failed runtime proof or expiry requires review and cannot inherit these dispositions. Suppressed findings remain in the JSON scan artifact. `ignore-unfixed` stays false.
+The scanner dispositions in `.github/container-ignores.yaml` match only the exact reviewed package PURLs: Debian packages with version and distribution. Following explicit owner approval, their expiry is renewed to **1 February 2027 at 00:00 UTC** (31 January at 16:00 Pacific). A different package/version, a new advisory, a failed runtime proof or expiry requires review and cannot inherit these dispositions. Suppressed findings remain in the JSON scan artifact. `ignore-unfixed` stays false.
+
+**Renewal prepared 24 December 2026 and completed 31 December 2026 (not yet
+merged; needs owner approval like the earlier ones).** Ten of the eleven
+dispositions were rechecked against the Debian security tracker on 24 December.
+Trixie is still 13.8 and has no fixed version
+for any of them in trixie, trixie-security or proposed-updates (`<no-dsa>`, or
+`<postponed>` for perl), so the reasons below still hold and their expiry moves
+to **1 May 2027 at 00:00 UTC** (30 April at 17:00 Pacific). Nothing was added to
+the scope and no package, version or distribution changed.
+
+[CVE-2026-54369](https://security-tracker.debian.org/tracker/CVE-2026-54369)
+(acl) was left out of that renewal because Debian says it will be fixed in
+unstable first and then in a point release. It was rechecked on 31 December
+2026: trixie is still 13.8 and still ships acl 2.3.2-2, marked vulnerable and
+`<no-dsa>`; the fix exists only in forky and sid (2.4.0-2). No fixed `libacl1`
+can be installed in this image, so the entry is renewed to the same **1 May 2027
+at 00:00 UTC** with its mitigation unchanged. It is still mitigated, not patched.
+When a point release carries the fix, drop the entry instead of renewing it. Two
+more things to check at the same time:
+
+- A Debian 13.9 point release changes the `distro=debian-13.8` qualifier in every
+  Debian PURL, so all of those findings come back in CI at once whatever the
+  expiry says. Plan the base bump and this review together, as was done for 13.7
+  to 13.8.
+- The base moved to `python:3.11.18-slim-trixie` on 11 December, one day after
+  the 10 December review. The scan artifact of
+  [CI run 52798555996](https://github.com/paldash/paldash/actions/runs/52798555996)
+  (30 December, Debian 13.8) answers this: the eleven entries still suppress the
+  same 47 advisory/PURL pairs, and the scan reported new findings on top of them.
+
+**Review of 31 December 2026 (not yet merged; needs owner approval).** That
+30 December scan failed, as it should: it reported five Debian advisories with no
+disposition (dpkg, glibc and three in SQLite), so the "Container image" job fails
+on every pull request until they are fixed or assessed. A scan of a local build
+of the same Dockerfile on 31 December, with the same Trivy version and settings
+as CI, reported a sixth,
+[CVE-2026-159452](https://security-tracker.debian.org/tracker/CVE-2026-159452)
+in SQLite. All six Debian tracker pages were read on 31 December. Trixie has no
+fixed version for any of them and marks each `<no-dsa>` (minor issue); two of the
+SQLite ones are unfixed even in sid. None can be patched by `apt-get upgrade`
+today, so each is assessed in the table below from what the built image contains:
+no `sqlite3` shell, no `dpkg-source` or `Dpkg::Source` modules, only the `C`,
+`C.utf8` and `POSIX` locales, and a schema with no FTS5 tables. They are assessed
+as not reachable from the dashboard; they are **not described as patched**. The
+six dispositions use the same exact-PURL scope and the same 1 May 2027 expiry as
+the renewed ones. `scripts/verify-container-security.py` now also fails the build
+if the `sqlite3` shell, `dpkg-source`, `Dpkg::Source` or a `yi_US` locale appears
+in the image. It cannot check the schema; the absence of FTS5 tables and of
+user-supplied SQL was established by reading the backend, and a change there
+needs this review again.
+
+**orjson: removed from the image (31 December 2026).** The same scans report
+three advisories in `orjson` 3.13.0, the first Python findings since the
+September rebuild: CVE-2026-120506 (critical), CVE-2026-111186 and
+CVE-2026-111182 (high). 3.13.0 is the latest release and none of the advisories
+lists a patched version. Downgrading does not help either: CVE-2026-111182
+affects every release from 2.0.10. These are memory corruption bugs, so they get
+no disposition in the ignore file. The library is taken out instead.
+
+- The dashboard never used it. No file under `/app/backend` or `/app/scripts`
+  mentions `orjson`; the backend serializes with the standard `json` module and
+  FastAPI's default response. It is gone from `backend/requirements.txt` and
+  `constraints.txt`, and the pip audit no longer ignores its advisories.
+- `palsav` declares it as a requirement, so the wheel is still built and
+  installed, then uninstalled in the same Dockerfile layer. Only
+  `palsav/json_tools.py` calls it, for the `palsav convert` command, and that
+  module falls back to the standard `json` module when the import fails. The
+  dashboard imports `palsav.core`, `.gvas`, `.paltypes`, `.archive` and
+  `.rawdata` only and never calls the converter.
+- What this costs: `palsav convert`, run by hand in the container, is slower on
+  large saves, and `pip check` in the image reports that `palsav-flex` requires
+  orjson. Both are expected.
+- `scripts/verify-container-security.py` fails the build if `orjson` can be
+  imported in the image, if dashboard code mentions it, or if
+  `palsav.json_tools` no longer imports without it.
+
+Put orjson back only with a release that fixes all three advisories, and only if
+something needs it.
 
 The 10 December review rechecked all eleven Debian advisory pages linked below.
 Stable trixie still has no fixed version for any of them: Debian marks each
@@ -59,6 +137,12 @@ escalation. See [the image update procedure](DEPLOYMENT.md#image-pins-and-update
 | [CVE-2026-119373](https://security-tracker.debian.org/tracker/CVE-2026-119373) | FTS5 `fts5MergeRowidLists()` overflow, reached by populating a `detail=none` FTS5 table and running a prefix `MATCH`. The dashboard's schema has no FTS5 or other virtual tables, and it never executes SQL text supplied by a user. |
 | [CVE-2026-119374](https://security-tracker.debian.org/tracker/CVE-2026-119374) | FTS5 `fts5DoSecureDelete()` overflow, reached by deleting from a crafted database's corrupted FTS5 index with secure-delete enabled. The only database the dashboard opens besides its own is in `statebackup.py restore`, an operator-run command (not a web route) that reads snapshots the dashboard wrote to its own backup folder. Anyone able to plant a file there can already replace `dashboard.db`. |
 | [CVE-2026-119379](https://security-tracker.debian.org/tracker/CVE-2026-119379) | Session-extension `sqlite3changeset_apply()` overflow from a crafted changeset. Python's `sqlite3` module has no session or changeset API, the frontend does not use SQLite, and nothing loads SQLite extensions. |
+| [CVE-2026-119586](https://security-tracker.debian.org/tracker/CVE-2026-119586) | Command injection in the `sqlite3` command-line shell: `.recover` on a crafted database emits a `.shell`/`.system` line that runs when the output is piped back into the shell. The shell is a separate Debian package (`sqlite3`) and is not installed; the image has only the `libsqlite3-0` library, which Python's `sqlite3` module links. The runtime gate asserts the shell is absent. |
+| [CVE-2026-154739](https://security-tracker.debian.org/tracker/CVE-2026-154739) | FTS5 `fts5ExprNearIsMatch()` overflow, reached by an attacker who can execute SQL: an FTS5 table with `pgsz=65536` and a `NEAR` query. Debian's library is built with FTS5, so this rests on the application: every `CREATE TABLE` in the backend is an ordinary table, no statement uses `MATCH`, and the statements that build SQL text (in `accounts.py`, `audit.py`, `db.py`, `schedule.py` and `statebackup.py`) do it from table names, column names and clauses fixed in the code, with values bound as parameters. Unfixed in sid as well. |
+| [CVE-2026-154740](https://security-tracker.debian.org/tracker/CVE-2026-154740) | FTS5 `fts5MergePrefixLists()` overflow from a crafted FTS5 index (a malicious database file, or SQL that builds one) and a prefix `MATCH`. Same evidence as CVE-2026-154739 for SQL, and as CVE-2026-119374 for database files: the only foreign database opened is in `statebackup.py restore`, operator-run and not a web route. A planted snapshot could carry an FTS5 table and a trigger that queries it, but planting one needs write access to the dashboard's backup folder, and anyone with that can already replace `dashboard.db`. Unfixed in sid as well. |
+| [CVE-2026-159452](https://security-tracker.debian.org/tracker/CVE-2026-159452) | FTS5 `fts5PoslistFilterCallback()` overflow from a crafted FTS5 index or written shadow tables and a column-filtered `MATCH`. Same evidence and the same limit as CVE-2026-154740. First reported by the 31 December local scan, not by the 30 December CI run. |
+| [CVE-2026-146838](https://security-tracker.debian.org/tracker/CVE-2026-146838) | glibc sets `MB_CUR_MAX` to 1 for the CP1255 charset, so `wcrtomb()`/`wcsrtombs()` can overflow a buffer sized from it. It needs a process running in a CP1255 locale, and `yi_US` is the only one. The image has no `locales` package: `locale -a` lists `C`, `C.utf8` and `POSIX`, `/usr/share/i18n` does not exist, and `setlocale` to `yi_US` fails. The runtime uses `C.UTF-8` and nothing in the dashboard sets a locale. The `CP1255` gconv module that `libc6` ships is a converter, not a locale. The runtime gate asserts `yi_US` cannot be selected. Reported for `libc6` and `libc-bin`. |
+| [CVE-2026-91094](https://security-tracker.debian.org/tracker/CVE-2026-91094) | Directory traversal in `dpkg-source` when unpacking a crafted 3.0 (quilt) source package. `dpkg-source` and the `Dpkg::Source` Perl modules belong to `dpkg-dev` and `libdpkg-perl`, which are not installed; the image has only the `dpkg` binary package, and the dashboard unpacks no Debian packages at runtime. The runtime gate asserts both are absent. |
 
 The final image still requires its scan and runtime proof after every rebuild. A clean assessed gate is not a claim that custom native code has been proven memory-safe, or that unreviewed deployment changes are covered. The unfiltered and assessed local reports are retained with the other audit evidence under `/tmp/paldash-implementation-20260928/`.
 
